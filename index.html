@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulación IB: Comparativa Exacta</title>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <style>
+        :root {
+            --bg: #ffffff;
+            --text: #1f2937;
+            --primary: #2563eb;
+            --secondary: #10b981;
+            --panel-bg: #f9fafb;
+            --border: #e5e7eb;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            width: 100%;
+            background: white;
+            border-bottom: 1px solid var(--border);
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+        }
+
+        h1 { margin: 0; font-size: 1.5rem; font-weight: 800; }
+        .subtitle { font-size: 0.9rem; color: #6b7280; margin-top: 0.5rem; }
+
+        .controls-wrapper {
+            width: 100%;
+            max-width: 1200px;
+            padding: 1.5rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .tabs {
+            display: flex;
+            background: var(--panel-bg);
+            padding: 0.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            width: fit-content;
+        }
+
+        .tab-btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #6b7280;
+            transition: all 0.2s;
+        }
+        .tab-btn.active {
+            background: white;
+            color: var(--primary);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .slider-box {
+            background: white;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        
+        .h-value-display {
+            font-family: monospace;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary);
+            background: #eff6ff;
+            padding: 0.25rem 0.75rem;
+            border-radius: 6px;
+        }
+
+        input[type=range] {
+            width: 100%;
+            cursor: pointer;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 5px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: var(--primary);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: background .15s ease-in-out;
+        }
+
+        .dashboard {
+            width: 100%;
+            max-width: 1200px;
+            padding: 0 1.5rem 2rem 1.5rem;
+            display: grid;
+            grid-template-rows: auto auto;
+            gap: 2rem;
+        }
+
+        .chart-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+        }
+
+        #plot3d { width: 100%; height: 500px; }
+        #plot2d { width: 100%; height: 350px; }
+
+        .stats-bar {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid #f1f5f9;
+            flex-wrap: wrap;
+        }
+        .stat-item { text-align: center; flex: 1; min-width: 120px; }
+        .stat-label { font-size: 0.75rem; color: #94a3b8; text-transform: uppercase; }
+        .stat-num { font-size: 1.1rem; font-weight: 700; color: #334155; }
+
+        @media (max-width: 768px) {
+            .controls-wrapper { grid-template-columns: 1fr; }
+            #plot3d { height: 350px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Simulación IB: Comparativa Exacta</h1>
+        <div class="subtitle">Caso N=53 vs Caso N=22</div>
+    </header>
+
+    <div class="controls-wrapper">
+        <div class="tabs">
+            <button class="tab-btn active" onclick="setCase(1)">Caso 1 (N=53)</button>
+            <button class="tab-btn" onclick="setCase(2)">Caso 2 (N=22)</button>
+        </div>
+
+        <div class="slider-box">
+            <div class="slider-header">
+                <span style="font-weight:600; color:#475569;">Coeficiente de Convección (h)</span>
+                <span id="h-display" class="h-value-display">8 W/m²K</span>
+            </div>
+            <input type="range" id="h-slider" min="5" max="100" step="1" value="8">
+            <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:#94a3b8; margin-top:0.5rem;">
+                <span>Aire Natural (h=5)</span>
+                <span>Ventilador (h=100)</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard">
+        <div class="chart-card">
+            <div style="margin-bottom:0.5rem; font-weight:700; color:#334155;">Superficie Térmica T(t, h)</div>
+            <div id="plot3d"></div>
+        </div>
+
+        <div class="chart-card">
+            <div style="margin-bottom:0.5rem; font-weight:700; color:#334155;">Evolución T(t) y Parámetros</div>
+            <div id="plot2d"></div>
+            
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <div class="stat-label">T∞ (Equilibrio)</div>
+                    <div class="stat-num"><span id="val-teq">--</span>°C</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">τ (Constante Tiempo)</div>
+                    <div class="stat-num"><span id="val-tau">--</span> s</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Área (A)</div>
+                    <div class="stat-num"><span id="val-area">--</span> m²</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Potencia Disipada</div>
+                    <div class="stat-num">10 W</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * --- CONSTANTES FÍSICAS ---
+         */
+        const PHYS = {
+            P: 10,
+            T_env: 25,
+            T_0: 25,
+            mc: 89.91
+        };
+
+        /**
+         * --- DATOS DE CADA CASO ---
+         */
+        const DATA_CASE_1 = {
+            name: "Caso 1 (N=53)",
+            H_mm: 10.0,
+            A_m2: 0.039736,
+            col: '#10b981'
+        };
+
+        // Caso 2 corregido: t=5mm, A=0.01856 m²
+        const DATA_CASE_2 = {
+            name: "Caso 2 (N=22)",
+            H_mm: 15.44,
+            A_m2: 0.01856,
+            col: '#f59e0b'
+        };
+
+        const DESIGNS = {
+            1: DATA_CASE_1,
+            2: DATA_CASE_2
+        };
+
+        let state = { caseId: 1, h: 8 };
+
+        /* --- FÍSICA --- */
+        function T(t, h, A) {
+            const theta_inf = PHYS.P / (h * A);
+            const theta_0 = PHYS.T_0 - PHYS.T_env;
+            const k = (h * A) / PHYS.mc;
+            return PHYS.T_env + (theta_inf - (theta_inf - theta_0) * Math.exp(-k * t));
+        }
+
+        function T_equilibrio(h, A) { return PHYS.T_env + (PHYS.P / (h * A)); }
+        function tau(h, A) { return PHYS.mc / (h * A); }
+
+        /* --- GRÁFICOS --- */
+        function genSurface(A) {
+            const time = [], hArr = [], z = [];
+            for(let h_val = 5; h_val <= 100; h_val += 2) hArr.push(h_val);
+            const tau_max = PHYS.mc / (5 * A);
+            const t_max = Math.min(Math.max(5 * tau_max, 600), 3500);
+            const t_step = Math.max(10, Math.floor(t_max / 100));
+            
+            for(let t = 0; t <= t_max; t += t_step) time.push(t);
+            for(let i = 0; i < hArr.length; i++) {
+                const row = [];
+                for(let j = 0; j < time.length; j++) row.push(T(time[j], hArr[i], A));
+                z.push(row);
+            }
+            return { time, hArr, z, t_max };
+        }
+
+        function genSlice(h, A, t_max) {
+            const t = [], z = [];
+            for(let i = 0; i <= t_max; i += 5) { t.push(i); z.push(T(i, h, A)); }
+            return { t, z };
+        }
+
+        function render() {
+            const d = DESIGNS[state.caseId];
+            const surf = genSurface(d.A_m2);
+            const slice = genSlice(state.h, d.A_m2, surf.t_max);
+            const T_max = Math.max(T_equilibrio(5, DESIGNS[1].A_m2), T_equilibrio(5, DESIGNS[2].A_m2)) + 5;
+
+            // 3D
+            const data3d = [
+                { z: surf.z, x: surf.time, y: surf.hArr, type: 'surface', colorscale: 'Viridis', opacity: 0.85, showscale: true, colorbar: {title: 'T (°C)', len: 0.7}, hovertemplate: 'h: %{y:.0f}<br>t: %{x:.0f}s<br>T: %{z:.2f}°C<extra></extra>' },
+                { type: 'scatter3d', mode: 'lines', x: slice.t, y: Array(slice.t.length).fill(state.h), z: slice.z, line: { width: 8, color: '#ef4444' }, name: `h=${state.h}`, hovertemplate: 't: %{x:.0f}s<br>T: %{z:.2f}°C<extra></extra>' }
+            ];
+            Plotly.react('plot3d', data3d, { paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', margin: {l:0,r:0,b:0,t:0}, scene: { xaxis: {title:'Tiempo (s)', gridcolor:'#e2e8f0'}, yaxis: {title:'h (W/m²K)', gridcolor:'#e2e8f0'}, zaxis: {title:'Temp (°C)', gridcolor:'#e2e8f0', range:[PHYS.T_env-2, T_max]}, camera: {eye: {x: -1.5, y: -1.5, z: 1.0}} } }, {displayModeBar: false});
+
+            // 2D
+            const T_inf = T_equilibrio(state.h, d.A_m2);
+            const tau_val = tau(state.h, d.A_m2);
+            const T_at_tau = T(tau_val, state.h, d.A_m2);
+            
+            const data2d = [
+                { x: slice.t, y: slice.z, mode: 'lines', line: {width: 3, color: d.col}, name: d.name, hovertemplate: 't: %{x:.0f}s<br>T: %{y:.2f}°C<extra></extra>' },
+                { x: [0, surf.t_max], y: [T_inf, T_inf], mode: 'lines', line: {dash: 'dash', width: 2, color: '#64748b'}, name: `T∞ = ${T_inf.toFixed(2)}°C`, hoverinfo: 'skip' },
+                { x: [tau_val], y: [T_at_tau], mode: 'markers', marker: {size: 10, color: '#ef4444'}, name: `t = τ = ${tau_val.toFixed(1)}s`, hovertemplate: 't=τ: %{x:.1f}s<br>T: %{y:.2f}°C<extra></extra>' }
+            ];
+            Plotly.react('plot2d', data2d, { paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: '#f8fafc', margin: {t:30, b:50, l:60, r:20}, xaxis: {title:'Tiempo t (s)', gridcolor:'#e2e8f0'}, yaxis: {title:'Temp T (°C)', gridcolor:'#e2e8f0', range: [PHYS.T_env - 2, T_inf + 5]}, showlegend: true, legend: {x: 0.02, y: 0.98, bgcolor: 'rgba(255,255,255,0.9)', bordercolor: '#e5e7eb', borderwidth: 1} }, {displayModeBar: false});
+
+            // Estadísticas
+            document.getElementById('val-teq').innerText = T_inf.toFixed(2);
+            document.getElementById('val-tau').innerText = tau_val.toFixed(2);
+            document.getElementById('val-area').innerText = d.A_m2.toFixed(5);
+            document.getElementById('h-display').innerText = `${state.h} W/m²K`;
+        }
+
+        /* --- EVENTOS --- */
+        document.getElementById('h-slider').addEventListener('input', (e) => { state.h = parseInt(e.target.value); render(); });
+        function setCase(id) {
+            state.caseId = id;
+            document.querySelectorAll('.tab-btn').forEach((b, i) => { if(i + 1 === id) b.classList.add('active'); else b.classList.remove('active'); });
+            render();
+        }
+        window.onload = render;
+    </script>
+</body>
+</html>
